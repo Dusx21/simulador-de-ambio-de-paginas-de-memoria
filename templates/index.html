@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Page Replacement Algorithms Simulator</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&display=swap" rel="stylesheet"/>
+
+<!-- Tailwind -->
+<script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: {
+        primary: { 500:'#3b82f6', 600:'#2563eb' },
+        success: '#10b981',
+        error: '#ef4444'
+      },
+      fontFamily: {
+        sans: ['Inter','sans-serif'],
+        mono: ['JetBrains Mono','monospace']
+      }
+    }
+  }
+}
+</script>
+</head>
+
+<body class="font-sans bg-slate-50 text-slate-800 min-h-screen">
+
+<!-- HEADER -->
+<header class="border-b bg-white sticky top-0 z-50">
+  <div class="max-w-6xl mx-auto px-6 h-16 flex items-center justify-between">
+    <div>
+      <h1 class="font-bold text-sm">Page Replacement</h1>
+      <p class="text-xs text-slate-400 uppercase">Simulator</p>
+    </div>
+  </div>
+</header>
+
+<main class="max-w-5xl mx-auto px-6 py-10 space-y-12">
+
+<!-- HERO -->
+<section class="text-center space-y-3">
+  <h2 class="text-4xl font-bold">
+    Visualize <span class="text-primary-600">Memory Management</span>
+  </h2>
+  <p class="text-slate-500 max-w-xl mx-auto">
+    Analyze FIFO, LRU and Optimal page replacement algorithms with step-by-step visualization.
+  </p>
+</section>
+
+<!-- CONFIG -->
+<section class="bg-white rounded-xl border shadow-sm hover:shadow-lg hover:-translate-y-0.5 transition-all p-6 grid grid-cols-1 lg:grid-cols-12 gap-8">
+  <div class="lg:col-span-8 space-y-6">
+    <div>
+      <label class="text-sm font-medium">Reference String</label>
+      <input id="reference"
+        class="mt-2 w-full font-mono border rounded px-4 py-2"
+        value="7,0,1,2,0,3,0,4,2,3">
+    </div>
+
+    <div>
+      <div class="flex justify-between items-center">
+        <label class="text-sm font-medium">Frame Capacity</label>
+        <span id="framesValue" class="px-2 py-1 bg-primary-100 text-primary-700 rounded font-mono">3</span>
+      </div>
+      <input id="framesRange" type="range" min="1" max="8" value="3"
+        class="w-full mt-2 accent-primary-600">
+    </div>
+  </div>
+
+  <div class="lg:col-span-4 space-y-4">
+    <label class="text-sm font-medium">Algorithm</label>
+
+    <label class="flex items-center gap-3 p-3 border rounded cursor-pointer bg-primary-50 border-primary-500">
+      <input type="radio" name="algo" value="FIFO" checked>
+      FIFO
+    </label>
+
+    <label class="flex items-center gap-3 p-3 border rounded cursor-pointer">
+      <input type="radio" name="algo" value="LRU">
+      LRU
+    </label>
+
+    <label class="flex items-center gap-3 p-3 border rounded cursor-pointer">
+      <input type="radio" name="algo" value="OPT">
+      Optimal
+    </label>
+
+    <button id="btnRun"
+      class="mt-4 w-full py-3 bg-slate-900 text-white rounded flex justify-center gap-2 hover:bg-slate-800 transition">
+      ▶ Run Simulation
+    </button>
+
+    <button id="btnCompare"
+      class="w-full py-2 border rounded text-sm hover:bg-slate-50 transition">
+      Compare Algorithms
+    </button>
+  </div>
+</section>
+
+<!-- SUMMARY -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+  <div class="bg-white p-4 rounded-xl border shadow-sm hover:shadow-lg transition-all">
+    <p class="text-xs uppercase text-slate-400">Page Faults</p>
+    <p id="faultsValue" class="text-3xl font-bold">-</p>
+  </div>
+
+  <div class="bg-white p-4 rounded-xl border shadow-sm hover:shadow-lg transition-all">
+    <p class="text-xs uppercase text-slate-400">Page Hits</p>
+    <p id="hitsValue" class="text-3xl font-bold">-</p>
+  </div>
+
+  <div class="bg-white p-4 rounded-xl border shadow-sm hover:shadow-lg transition-all">
+    <p class="text-xs uppercase text-slate-400">Hit Ratio</p>
+    <p id="hitRatioValue" class="text-3xl font-bold">-</p>
+    <div class="w-full bg-slate-200 h-1.5 mt-2 rounded">
+      <div id="hitRatioBar" class="bg-primary-600 h-full rounded" style="width:0%"></div>
+    </div>
+  </div>
+</section>
+
+<!-- STEP GRID -->
+<section class="bg-white rounded-xl border shadow-sm hover:shadow-lg transition-all p-6">
+  <h3 class="font-semibold mb-4">Step-by-Step Visualization</h3>
+  <div class="flex items-center justify-between mb-4">
+    <div class="flex items-center gap-2">
+      <button id="btnPrev" class="px-3 py-1 border rounded text-sm">⏮</button>
+      <button id="btnPlay" class="px-3 py-1 border rounded text-sm">▶️</button>
+      <button id="btnPause" class="px-3 py-1 border rounded text-sm">⏸</button>
+      <button id="btnNext" class="px-3 py-1 border rounded text-sm">⏭</button>
+    </div>
+    <span class="text-sm font-mono text-slate-500">
+      Step <span id="stepCurrent">0</span> /
+      <span id="stepTotal">0</span>
+    </span>
+  </div>
+  <div id="simGrid" class="overflow-x-auto"></div>
+</section>
+
+<!-- METRICS -->
+<section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+  <!-- PERFORMANCE -->
+  <div class="bg-white p-6 rounded-xl border shadow-sm hover:shadow-lg transition-all">
+    <h3 class="font-semibold mb-4">Performance Metrics</h3>
+
+    <div class="space-y-4">
+      <div>
+        <div class="flex justify-between text-sm">
+          <span>FIFO</span><span id="fifoFaultsText">-</span>
+        </div>
+        <div class="h-2 bg-slate-200 rounded">
+          <div id="barFIFO" class="h-full bg-slate-400 rounded"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="flex justify-between text-sm">
+          <span>LRU</span><span id="lruFaultsText">-</span>
+        </div>
+        <div class="h-2 bg-slate-200 rounded">
+          <div id="barLRU" class="h-full bg-primary-500 rounded"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="flex justify-between text-sm">
+          <span class="font-semibold">Optimal ★</span><span id="optFaultsText">-</span>
+        </div>
+        <div class="h-2 bg-slate-200 rounded">
+          <div id="barOPT" class="h-full bg-success rounded"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 🎯 CANVAS AÑADIDO -->
+    <div class="mt-6">
+      <canvas id="comparisonChart" height="200"></canvas>
+    </div>
+  </div>
+
+  <!-- BELADY -->
+  <div class="bg-white p-6 rounded-xl border shadow-sm hover:shadow-lg transition-all">
+    <h3 class="font-semibold">Belady’s Anomaly</h3>
+    <p class="text-sm text-slate-500 mt-1">
+      Detects if increasing frames increases page faults (FIFO).
+    </p>
+
+    <p id="beladyNote" class="mt-4 text-sm bg-yellow-50 border border-yellow-200 p-3 rounded">
+      Increase frames to test anomaly.
+    </p>
+
+    <button id="btnBelady"
+      class="mt-4 px-4 py-2 border rounded text-sm hover:bg-slate-50 transition">
+      Run Anomaly Test →
+    </button>
+  </div>
+</section>
+
+</main>
+
+<!-- TOASTS -->
+<div id="toastContainer" class="fixed top-4 right-4 z-50 flex flex-col gap-3"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="/static/script.js"></script>
+</body>
+</html>
